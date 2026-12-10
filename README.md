@@ -1,15 +1,16 @@
-# 🧙‍♂️ The Wise Old Man — Multi-Community & OSRS Discord Bot (`v1.1.0`)
+# 🧙‍♂️ Wise Old Man — Multi-Community & OSRS Discord Bot (`v1.1.1`)
 
-A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, and **`SQLite`**. Designed as a customizable community platform with per-server feature toggles, live Old School RuneScape (OSRS) utilities, clan event management, marketplace trade tickets, and a built-in **Free vs. Pro SaaS licensing system**.
+A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, and **`SQLite`**. Designed as a customizable community platform with per-server feature toggles, live Old School RuneScape (OSRS) utilities, clan event management, marketplace trade tickets, and a built-in **Free vs. Pro SaaS licensing & Stripe Checkout system**.
 
 ---
 
 ## ✨ Features
 
-### ⚙️ Multi-Server SaaS & Licensing (`cogs/config.py`)
-* **Per-Server Configuration:** Isolated SQLite settings per Discord guild (`guild_config`), allowing any server to tailor the bot to its community.
-* **Modular Feature Toggles (`/modules`):** Server admins can independently toggle **OSRS**, **Clan Bingo**, or **Trade Tickets** ON or OFF.
-* **License Key Paywall (`/genkey` & `/redeem`):** Collision-proof `WOM-PRO-XXXX-XXXX` key generation using Python's `secrets` module, single-use database locking, duration stacking, and automatic expiration downgrades.
+### 💳 Automated Stripe Billing & Licensing (`cogs/billing.py` & `cogs/config.py`)
+* **Stripe Checkout Integration (`/buy`):** Ephemeral Pro upgrade card with a direct Stripe Checkout link in GBP (`£`).
+* **Webhook Key Automation (`POST /webhook/stripe`):** Built-in `aiohttp` listener with cryptographic `HMAC-SHA256` signature verification (`Stripe-Signature`) that automatically mints collision-proof `WOM-PRO-XXXX-XXXX` keys upon payment and logs receipts to a private `#sales-logs` channel.
+* **Per-Server Configuration & Module Toggles (`/modules` & `/settings`):** Isolated SQLite settings per Discord guild (`guild_config`) allowing admins to toggle **OSRS**, **Clan Bingo**, or **Trade Tickets** ON or OFF.
+* **License Key Paywall (`/genkey` & `/redeem`):** Single-use database locking, duration stacking, and automatic expiration downgrades.
 * **Pro Server Branding (`/customize`):** Pro servers unlock custom hex embed accent colors, custom XP/currency naming (e.g., *GP*, *Credits*, *Rep*), and unlimited Clan Bingo teams.
 
 ### ⚔️ Old School RuneScape (`cogs/osrs.py`)
@@ -33,12 +34,13 @@ A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, 
 ## 🛠️ Tech Stack
 * **Language:** Python 3.11+
 * **Discord Framework:** `discord.py` 2.x (`app_commands` slash commands & persistent `discord.ui.View` components)
-* **Async HTTP:** `aiohttp` (non-blocking REST API integration)
+* **Async HTTP & Webhooks:** `aiohttp` (REST API client & lightweight `aiohttp.web` webhook server with `hmac`/`hashlib` signature verification)
 * **Database:** `sqlite3` (relational storage across `guild_config`, `premium_licenses`, `active_stars`, `bingo_*`, `levels`, `tickets`, `feedback_logs`, and `reaction_roles`)
 
 ---
 
 ## 📋 Release History
+* **`v1.1.1` — Stripe Checkout & Automated Webhook Key Delivery:** Added `cogs/billing.py` featuring `/buy` checkout prompts and a built-in `aiohttp` Stripe webhook listener (`HMAC-SHA256` verified) that automatically mints and logs Pro license keys upon payment.
 * **`v1.1.0` — Multi-Server SaaS & Pro Licensing:** Added `cogs/config.py` with per-server SQLite configurations, `/modules` toggles (OSRS, Bingo, Tickets), `/customize` Pro branding (custom hex colors & currency labels), collision-proof `WOM-PRO-XXXX-XXXX` license generation, and Free vs. Pro tier limits.
 * **`v1.0.0` — Core OSRS, Clan Events & Marketplace Release:** Initial modular architecture (`cogs/osrs.py`, `cogs/bingo.py`, `cogs/community.py`, `cogs/moderation.py`) featuring live OSRS Wiki GE pricing, tier-decaying Shooting Stars tracker, Clan Bingo scoreboards, persistent trade tickets, marketplace reputation, chat XP leveling, reaction roles, and staff moderation.
 
@@ -46,7 +48,7 @@ A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, 
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/geekyish-dev/wise-old-man-discord-bot.git
+   git clone https://github.com
    cd wise-old-man-discord-bot
    ```
 
@@ -60,6 +62,10 @@ A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, 
    ```env
    DISCORD_TOKEN=your_discord_bot_token_here
    MASTER_KEY=your_optional_owner_master_key
+   STRIPE_PAYMENT_LINK=your_stripe_payment_link_here
+   STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret_here
+   SALES_LOG_CHANNEL_ID=your_private_sales_log_channel_id
+   WEBHOOK_PORT=8080
    ```
 
 4. **Run the bot:**
