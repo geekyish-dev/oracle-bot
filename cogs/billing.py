@@ -110,15 +110,16 @@ class Billing(commands.Cog):
         except Exception as e:
             return f"⚠️ Email error: {str(e)[:80]}"
 
-    async def start_webhook_server(self):
-        await self.bot.wait_until_ready()
+        async def start_webhook_server(self):
+            await self.bot.wait_until_ready()
         app = web.Application()
+        app.router.add_get("/", lambda request: web.Response(text="Wise Old Man Bot is alive!"))
         app.router.add_post("/webhook/stripe", self.handle_stripe_webhook)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
-        port = int(os.getenv("WEBHOOK_PORT", "8080"))
+        port = int(os.getenv("PORT", os.getenv("WEBHOOK_PORT", "8080")))
         site = web.TCPSite(self.runner, "0.0.0.0", port)
-        await site.start()
+
         print(f"Stripe webhook listener active on port {port} (/webhook/stripe)")
 
     async def handle_stripe_webhook(self, request: web.Request) -> web.Response:
