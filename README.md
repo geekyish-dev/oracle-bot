@@ -9,7 +9,8 @@ A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, 
 ### 💳 Automated Stripe Billing & Dual Fulfillment (`cogs/billing.py` & `cogs/config.py`)
 * **Stripe Checkout Integration (`/buy`):** Ephemeral Pro upgrade card with a direct Stripe Checkout link in GBP (`£`).
 * **Webhook Key Automation (`POST /webhook/stripe`):** Built-in `aiohttp` listener with cryptographic `HMAC-SHA256` signature verification (`Stripe-Signature`) that automatically mints collision-proof `WOM-PRO-XXXX-XXXX` keys upon payment.
-* **Dual DM & Email Key Delivery:** Automatically delivers generated license keys and `/redeem` activation instructions via private **Discord DM** and formatted **HTML Email** (via the Resend REST API), with full delivery status logging in a private `#sales-logs` channel.
+* **Instant DM & Email Key Delivery:** Automatically delivers generated license keys and `/redeem` activation instructions via private **Discord DM** and **HTML Email** (Resend API), with full delivery status tracking in a private `#sales-logs` channel.
+  > **💡 Pro Buyer Tip — Keep Discord DMs Open:** For instant, automated license key delivery right after checkout, make sure **Direct Messages from server members** are enabled in your Discord Privacy Settings and enter your exact Discord username at checkout. If your DMs are closed, your order is still safely logged and your key will be sent manually to your checkout email.
 * **Per-Server Configuration & Module Toggles (`/modules` & `/settings`):** Isolated SQLite settings per Discord guild (`guild_config`) allowing admins to toggle **OSRS**, **Clan Bingo**, or **Trade Tickets** ON or OFF.
 * **License Key Paywall (`/genkey` & `/redeem`):** Single-use database locking, duration stacking, and automatic expiration downgrades.
 * **Pro Server Branding (`/customize`):** Pro servers unlock custom hex embed accent colors, custom XP/currency naming (e.g., *GP*, *Credits*, *Rep*), and unlimited Clan Bingo teams.
