@@ -6,6 +6,7 @@ import secrets
 import sqlite3
 import string
 import time
+import aiohttp
 from aiohttp import web
 import discord
 from discord import app_commands
@@ -14,7 +15,6 @@ from cogs.config import get_guild_color
 
 db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "oracle.db")
 
-# Map GBP payment amounts (in pence) to Pro duration in days (0 = Lifetime)
 AMOUNT_TO_DAYS = {
     499: 30,     # £4.99  -> 30 Days
     3999: 365,   # £39.99 -> 1 Year
@@ -51,12 +51,64 @@ class Billing(commands.Cog):
         signature = parts.get("v1")
         if not timestamp or not signature:
             return False
-        # Reject replay payloads older than 5 minutes
         if abs(time.time() - int(timestamp)) > 300:
             return False
         signed_payload = f"{timestamp}.".encode("utf-8") + payload
         expected_sig = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
         return hmac.compare_digest(expected_sig, signature)
+
+    def find_discord_user(self, raw_tag: str) -> discord.User | None:
+        cleaned = raw_tag.strip().lstrip("@").lower()
+        if not cleaned or cleaned == "not provided":
+            return None
+        for user in self.bot.users:
+            if user.name.lower() == cleaned or str(user).lower() == cleaned or user.display_name.lower() == cleaned:
+                return user
+        return None
+
+    async def send_key_email(self, to_email: str, license_key: str, duration_label: str) -> str:
+        api_key = os.getenv("RESEND_API_KEY", "").strip()
+        sender = os.getenv("SENDER_EMAIL", "onboarding@resend.dev").strip()
+        if not api_key or not to_email or to_email == "Unknown":
+            return "⚠️ Email skipped (no API key or email)"
+
+        html_body = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px;">
+            <h2 style="color: #111827;">⭐ Thank You for Upgrading to Wise Old Man PRO!</h2>
+            <p style="color: #374151;">Your <strong>{duration_label}</strong> Pro license key is ready:</p>
+            <div style="background: #f3f4f6; padding: 14px; border-radius: 8px; font-size: 18px; font-weight: bold; letter-spacing: 1px; text-align: center; color: #111827;">
+                {license_key}
+            </div>
+            <h3 style="color: #111827; margin-top: 20px;">How to Activate:</h3>
+            <ol style="color: #374151; line-height: 1.6;">
+                <li>Open the Discord server you want to upgrade (requires <strong>Manage Server</strong> permission).</li>
+                <li>Run <code>/redeem {license_key}</code> in any channel.</li>
+                <li>Enjoy custom embed colors (<code>/customize</code>), custom currency labels, and unlimited Clan Bingo teams!</li>
+            </ol>
+            <p style="color: #6b7280; font-size: 12px; margin-top: 20px;">Keep this key private — it is single-use.</p>
+        </div>
+        """
+
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+        data = {
+            "from": f"Wise Old Man PRO <{sender}>",
+            "to": [to_email],
+            "subject": f"Your Wise Old Man PRO License Key ({duration_label})",
+            "html": html_body,
+        }
+
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post("https://api.resend.com/emails", headers=headers, json=data) as resp:
+                    if resp.status in (200, 201):
+                        return f"✅ Sent to `{to_email}`"
+                    err = await resp.text()
+                    return f"⚠️ Email failed ({resp.status}): {err[:80]}"
+        except Exception as e:
+            return f"⚠️ Email error: {str(e)[:80]}"
 
     async def start_webhook_server(self):
         await self.bot.wait_until_ready()
@@ -86,13 +138,13 @@ class Billing(commands.Cog):
         currency = session.get("currency", "gbp").upper()
         customer_email = (session.get("customer_details") or {}).get("email", "Unknown")
 
-        # Extract optional custom Discord Username field if configured on Payment Link
         discord_tag = "Not provided"
         for field in session.get("custom_fields", []):
             if "discord" in field.get("key", "").lower() or "discord" in (field.get("label", {}).get("custom", "")).lower():
                 discord_tag = (field.get("text") or {}).get("value") or "Not provided"
 
         days = AMOUNT_TO_DAYS.get(amount_total, 30)
+        duration_label = "Lifetime" if days == 0 else f"{days} Days"
         license_key = self.generate_unique_key()
 
         self.cursor.execute(
@@ -101,11 +153,33 @@ class Billing(commands.Cog):
         )
         self.conn.commit()
 
-        # Post receipt & license key to private #sales-logs channel
+        dm_status = "⚠️ User not in shared servers"
+        buyer = self.find_discord_user(discord_tag)
+        if buyer:
+            try:
+                dm_embed = discord.Embed(
+                    title="⭐ Thank You for Purchasing Wise Old Man PRO!",
+                    description=(
+                        f"Your **{duration_label}** Pro license key is ready:\n\n"
+                        f"🔑 **`{license_key}`**\n\n"
+                        "**How to Activate:**\n"
+                        "1. Open the Discord server you want to upgrade (requires **Manage Server** permission).\n"
+                        f"2. Run **`/redeem {license_key}`**.\n"
+                        "3. Enjoy custom embed colors (`/customize`), custom currency labels, and unlimited Clan Bingo teams!\n\n"
+                        "*Keep this key private—it is single-use.*"
+                    ),
+                    color=discord.Color.gold()
+                )
+                await buyer.send(embed=dm_embed)
+                dm_status = f"✅ Delivered via DM to {buyer.mention}"
+            except discord.Forbidden:
+                dm_status = f"⚠️ {buyer.mention} has DMs closed"
+
+        email_status = await self.send_key_email(customer_email, license_key, duration_label)
+
         log_channel_id = int(os.getenv("SALES_LOG_CHANNEL_ID", "0"))
         log_channel = self.bot.get_channel(log_channel_id) if log_channel_id else None
         if log_channel:
-            duration_label = "Lifetime" if days == 0 else f"{days} Days"
             price_str = f"£{amount_total / 100:.2f}" if currency == "GBP" else f"{amount_total / 100:.2f} {currency}"
             embed = discord.Embed(
                 title="💳 New Wise Old Man Pro Purchase!",
@@ -115,13 +189,14 @@ class Billing(commands.Cog):
             embed.add_field(name="Plan Duration", value=f"**{duration_label}**", inline=True)
             embed.add_field(name="Amount Paid", value=f"**{price_str}**", inline=True)
             embed.add_field(name="Discord Username", value=discord_tag, inline=True)
-            embed.add_field(name="Customer Email", value=customer_email, inline=False)
+            embed.add_field(name="DM Delivery", value=dm_status, inline=False)
+            embed.add_field(name="Email Delivery", value=email_status, inline=False)
             await log_channel.send(embed=embed)
 
         return web.Response(status=200, text="Key generated")
 
     @app_commands.command(name="buy", description="Upgrade this server to Wise Old Man Pro via Stripe Checkout")
-    async def buy(self, interaction: discord.Interaction):
+    async def buy(self, interaction: discord.Interaction): 
         payment_url = os.getenv("STRIPE_PAYMENT_LINK", "").strip()
         if not payment_url or "placeholder" in payment_url:
             await interaction.response.send_message(
@@ -137,14 +212,14 @@ class Billing(commands.Cog):
                 "• 🎨 **Custom Embed Branding** (`/customize` hex colors)\n"
                 "• 🪙 **Custom XP / Currency Name** (e.g. *GP*, *Credits*, *Rep*)\n"
                 "• 🎲 **Unlimited Clan Bingo Teams** (removes the 2-team Free cap)\n"
-                "• ⚡ **Instant Key Delivery** — redeem immediately with `/redeem`\n\n"
+                "• ⚡ **Instant DM & Email Key Delivery** — redeem in any server with `/redeem`\n\n"
                 "**Pricing (GBP):** `£4.99` (30 Days) • `£39.99` (1 Year) • `£79.99` (Lifetime)"
             ),
             color=get_guild_color(interaction.guild.id)
         )
         view = discord.ui.View()
         view.add_item(discord.ui.Button(label="Checkout with Stripe", style=discord.ButtonStyle.link, url=payment_url, emoji="💳"))
-        await interaction.response.send_message(embed=embed, view=view)
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Billing(bot))
