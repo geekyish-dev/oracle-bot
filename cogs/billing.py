@@ -18,7 +18,7 @@ db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "oracle.db")
 AMOUNT_TO_DAYS = {
     499: 30,     # £4.99  -> 30 Days
     3999: 365,   # £39.99 -> 1 Year
-    7999: 0,     # £79.99 -> Lifetime
+    6999: 0,     # £69.99 -> Lifetime
 }
 
 class Billing(commands.Cog):
@@ -219,7 +219,7 @@ class Billing(commands.Cog):
                 "• 🎲 **Unlimited Clan Bingo Teams** (removes the 2-team Free cap)\n"
                 "• ⚡ **Instant DM & Email Key Delivery** — keep your Discord DMs open for instant delivery!\n\n"
                 "**Choose your plan below (VAT/Tax included):**\n"
-                "🥉 **30 Days:** `£4.99` • 🥈 **1 Year:** `£39.99` • 🥇 **Lifetime:** `£79.99`"
+                "🥉 **30 Days:** `£4.99` • 🥈 **1 Year:** `£39.99` • 🥇 **Lifetime:** `£69.99`"
             ),
             color=get_guild_color(interaction.guild.id)
         )
@@ -228,7 +228,7 @@ class Billing(commands.Cog):
         if link_1y:
             view.add_item(discord.ui.Button(label="1 Year • £39.99", style=discord.ButtonStyle.link, url=link_1y, emoji="🥈"))
         if link_life:
-            view.add_item(discord.ui.Button(label="Lifetime • £79.99", style=discord.ButtonStyle.link, url=link_life, emoji="🥇"))
+            view.add_item(discord.ui.Button(label="Lifetime • £69.99", style=discord.ButtonStyle.link, url=link_life, emoji="🥇"))
 
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
