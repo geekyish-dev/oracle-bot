@@ -120,7 +120,7 @@ class Community(commands.Cog):
         member = payload.member or (guild.get_member(payload.user_id) if guild else None)
         if role and member and not member.bot:
             try:
-                await member.add_roles(role, reason="Wise Old Man Reaction Role")
+                await member.add_roles(role, reason="Oracle Reaction Role")
             except discord.Forbidden:
                 pass
 
@@ -137,10 +137,10 @@ class Community(commands.Cog):
         member = guild.get_member(payload.user_id) if guild else None
         if role and member and not member.bot:
             try:
-                await member.remove_roles(role, reason="Wise Old Man Reaction Role Removed")
+                await member.remove_roles(role, reason="Oracle Reaction Role Removed")
             except discord.Forbidden:
                 pass
-    @app_commands.command(name="ping", description="Check if The Wise Old Man is online")
+    @app_commands.command(name="ping", description="Check if Oracle is online")
     async def ping(self, interaction: discord.Interaction):
         await interaction.response.send_message(f"Pong! Latency: {round(self.bot.latency * 1000)}ms")
 

@@ -38,7 +38,7 @@ class Billing(commands.Cog):
         while True:
             part1 = "".join(secrets.choice(alphabet) for _ in range(4))
             part2 = "".join(secrets.choice(alphabet) for _ in range(4))
-            key = f"WOM-PRO-{part1}-{part2}"
+            key = f"ORACLE-PRO-{part1}-{part2}"
             self.cursor.execute("SELECT 1 FROM premium_licenses WHERE license_key = ?", (key,))
             if not self.cursor.fetchone():
                 return key
@@ -74,7 +74,7 @@ class Billing(commands.Cog):
 
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 10px;">
-            <h2 style="color: #111827;">⭐ Thank You for Upgrading to Wise Old Man PRO!</h2>
+            <h2 style="color: #111827;">⭐ Thank You for Upgrading to Oracle PRO!</h2>
             <p style="color: #374151;">Your <strong>{duration_label}</strong> Pro license key is ready:</p>
             <div style="background: #f3f4f6; padding: 14px; border-radius: 8px; font-size: 18px; font-weight: bold; letter-spacing: 1px; text-align: center; color: #111827;">
                 {license_key}
@@ -94,9 +94,9 @@ class Billing(commands.Cog):
             "Content-Type": "application/json",
         }
         data = {
-            "from": f"Wise Old Man PRO <{sender}>",
+            "from": f"Oracle PRO <{sender}>",
             "to": [to_email],
-            "subject": f"Your Wise Old Man PRO License Key ({duration_label})",
+            "subject": f"Your Oracle PRO License Key ({duration_label})",
             "html": html_body,
         }
 
@@ -114,7 +114,7 @@ class Billing(commands.Cog):
     async def start_webhook_server(self):
         await self.bot.wait_until_ready()
         app = web.Application()
-        app.router.add_get("/", lambda request: web.Response(text="Wise Old Man Bot is alive!"))
+        app.router.add_get("/", lambda request: web.Response(text="Oracle Bot is alive!"))
         app.router.add_post("/webhook/stripe", self.handle_stripe_webhook)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
@@ -160,7 +160,7 @@ class Billing(commands.Cog):
         if buyer:
             try:
                 dm_embed = discord.Embed(
-                    title="⭐ Thank You for Purchasing Wise Old Man PRO!",
+                    title="⭐ Thank You for Purchasing Oracle PRO!",
                     description=(
                         f"Your **{duration_label}** Pro license key is ready:\n\n"
                         f"🔑 **`{license_key}`**\n\n"
@@ -184,7 +184,7 @@ class Billing(commands.Cog):
         if log_channel:
             price_str = f"£{amount_total / 100:.2f}" if currency == "GBP" else f"{amount_total / 100:.2f} {currency}"
             embed = discord.Embed(
-                title="💳 New Wise Old Man Pro Purchase!",
+                title="💳 New Oracle PRO Purchase!",
                 color=discord.Color.green()
             )
             embed.add_field(name="License Key", value=f"`{license_key}`", inline=False)
@@ -197,7 +197,7 @@ class Billing(commands.Cog):
 
         return web.Response(status=200, text="Key generated")
 
-    @app_commands.command(name="buy", description="Upgrade this server to Wise Old Man Pro via Stripe Checkout")
+    @app_commands.command(name="buy", description="Upgrade this server to Oracle PRO via Stripe Checkout")
     async def buy(self, interaction: discord.Interaction):
         link_30d = os.getenv("STRIPE_LINK_30D", os.getenv("STRIPE_PAYMENT_LINK", "")).strip()
         link_1y = os.getenv("STRIPE_LINK_1Y", "").strip()
@@ -205,13 +205,13 @@ class Billing(commands.Cog):
 
         if not link_30d or "placeholder" in link_30d:
             await interaction.response.send_message(
-                "💳 **Wise Old Man Pro** checkout is currently being configured by the bot owner. Check back shortly!",
+                "💳 **Oracle PRO** checkout is currently being configured by the bot owner. Check back shortly!",
                 ephemeral=True
             )
             return
 
         embed = discord.Embed(
-            title="⭐ Upgrade to Wise Old Man Pro",
+            title="⭐ Upgrade to Oracle PRO",
             description=(
                 "Unlock the full SaaS suite for your Discord community:\n\n"
                 "• 🎨 **Custom Embed Branding** (`/customize` hex colors)\n"

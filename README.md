@@ -1,4 +1,4 @@
-# 🧙‍♂️ Wise Old Man — Multi-Community & OSRS Discord Bot (`v1.1.2`)
+# 🧙‍♂️ Oracle — Multi-Community & OSRS Discord Bot (`v1.1.2`)
 
 A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, and **`SQLite`**. Designed as a customizable community platform with per-server feature toggles, live Old School RuneScape (OSRS) utilities, clan event management, marketplace trade tickets, and a built-in **Free vs. Pro SaaS licensing, Stripe Checkout & dual DM/Email fulfillment system**.
 
@@ -8,7 +8,7 @@ A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, 
 
 ### 💳 Automated Stripe Billing & Dual Fulfillment (`cogs/billing.py` & `cogs/config.py`)
 * **Stripe Checkout Integration (`/buy`):** Ephemeral Pro upgrade card with a direct Stripe Checkout link in GBP (`£`).
-* **Webhook Key Automation (`POST /webhook/stripe`):** Built-in `aiohttp` listener with cryptographic `HMAC-SHA256` signature verification (`Stripe-Signature`) that automatically mints collision-proof `WOM-PRO-XXXX-XXXX` keys upon payment.
+* **Webhook Key Automation (`POST /webhook/stripe`):** Built-in `aiohttp` listener with cryptographic `HMAC-SHA256` signature verification (`Stripe-Signature`) that automatically mints collision-proof `ORACLE-PRO-XXXX-XXXX` keys upon payment.
 * **Instant DM & Email Key Delivery:** Automatically delivers generated license keys and `/redeem` activation instructions via private **Discord DM** and **HTML Email** (Resend API), with full delivery status tracking in a private `#sales-logs` channel.
   > **💡 Pro Buyer Tip — Keep Discord DMs Open:** For instant, automated license key delivery right after checkout, make sure **Direct Messages from server members** are enabled in your Discord Privacy Settings and enter your exact Discord username at checkout. If your DMs are closed, your order is still safely logged and your key will be sent manually to your checkout email.
 * **Per-Server Configuration & Module Toggles (`/modules` & `/settings`):** Isolated SQLite settings per Discord guild (`guild_config`) allowing admins to toggle **OSRS**, **Clan Bingo**, or **Trade Tickets** ON or OFF.
@@ -42,9 +42,9 @@ A modular, multi-server Discord bot built with **`discord.py`**, **`aiohttp`**, 
 ---
 
 ## 📋 Release History
-* **`v1.1.2` — Dual Discord DM & Email License Delivery:** Upgraded `cogs/billing.py` to automatically deliver minted `WOM-PRO-XXXX-XXXX` keys via private Discord DM and formatted HTML email (Resend API) immediately upon Stripe payment, with delivery status tracking in `#sales-logs`.
+* **`v1.1.2` — Dual Discord DM & Email License Delivery:** Upgraded `cogs/billing.py` to automatically deliver minted `ORACLE-PRO-XXXX-XXXX` keys via private Discord DM and formatted HTML email (Resend API) immediately upon Stripe payment, with delivery status tracking in `#sales-logs`.
 * **`v1.1.1` — Stripe Checkout & Automated Webhook Key Delivery:** Added `cogs/billing.py` featuring `/buy` checkout prompts and a built-in `aiohttp` Stripe webhook listener (`HMAC-SHA256` verified) that automatically mints and logs Pro license keys upon payment.
-* **`v1.1.0` — Multi-Server SaaS & Pro Licensing:** Added `cogs/config.py` with per-server SQLite configurations, `/modules` toggles (OSRS, Bingo, Tickets), `/customize` Pro branding (custom hex colors & currency labels), collision-proof `WOM-PRO-XXXX-XXXX` license generation, and Free vs. Pro tier limits.
+* **`v1.1.0` — Multi-Server SaaS & Pro Licensing:** Added `cogs/config.py` with per-server SQLite configurations, `/modules` toggles (OSRS, Bingo, Tickets), `/customize` Pro branding (custom hex colors & currency labels), collision-proof `ORACLE-PRO-XXXX-XXXX` license generation, and Free vs. Pro tier limits.
 * **`v1.0.0` — Core OSRS, Clan Events & Marketplace Release:** Initial modular architecture (`cogs/osrs.py`, `cogs/bingo.py`, `cogs/community.py`, `cogs/moderation.py`) featuring live OSRS Wiki GE pricing, tier-decaying Shooting Stars tracker, Clan Bingo scoreboards, persistent trade tickets, marketplace reputation, chat XP leveling, reaction roles, and staff moderation.
 
 ## 🚀 Setup & Installation

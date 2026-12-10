@@ -71,7 +71,7 @@ def is_module_enabled(guild_id: int, module_name: str) -> bool:
     return cfg.get(f"{module_name}_enabled", True)
 
 def get_guild_color(guild_id: int) -> discord.Color:
-    """Return the server's custom Pro hex color (or default Wise Old Man gold)."""
+    """Return the server's custom Pro hex color (or default Oracle gold)."""
     hex_str = get_guild_config(guild_id)["embed_color"].lstrip("#")
     try:
         return discord.Color(int(hex_str, 16))
@@ -112,7 +112,7 @@ class Config(commands.Cog):
         alphabet = string.ascii_uppercase + string.digits
         part1 = "".join(secrets.choice(alphabet) for _ in range(4))
         part2 = "".join(secrets.choice(alphabet) for _ in range(4))
-        return f"WOM-PRO-{part1}-{part2}"
+        return f"ORACLE-PRO-{part1}-{part2}"
 
     @app_commands.checks.has_permissions(manage_guild=True)
     @app_commands.command(name="settings", description="View this server's active modules, tier status, and branding")
@@ -189,7 +189,7 @@ class Config(commands.Cog):
             embed = discord.Embed(
                 title="🔒 Pro Feature Locked",
                 description=(
-                    "Custom embed branding and custom XP currency names require a **Wise Old Man Pro** license.\n\n"
+                    "Custom embed branding and custom XP currency names require a **Oracle PRO** license.\n\n"
                     "Already have a key? Activate it anytime with `/redeem <license_key>`!"
                 ),
                 color=discord.Color.orange()
@@ -232,8 +232,8 @@ class Config(commands.Cog):
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
     @app_commands.checks.has_permissions(manage_guild=True)
-    @app_commands.describe(license_key="Your WOM-PRO-XXXX-XXXX license key")
-    @app_commands.command(name="redeem", description="Activate a Wise Old Man Pro license key on this server")
+    @app_commands.describe(license_key="Your ORACLE-PRO-XXXX-XXXX license key")
+    @app_commands.command(name="redeem", description="Activate a Oracle PRO license key on this server")
     async def redeem(self, interaction: discord.Interaction, license_key: str):
         clean_key = license_key.strip().upper()
         master_key = os.getenv("MASTER_KEY", "").strip().upper()
@@ -290,7 +290,7 @@ class Config(commands.Cog):
 
         expiry_msg = "**Lifetime**" if new_expiry == 0 else f"until <t:{new_expiry}:F>"
         embed = discord.Embed(
-            title="🎉 Wise Old Man Pro Activated!",
+            title="🎉 Oracle PRO Activated!",
             description=(
                 f"**{interaction.guild.name}** now has **PRO** access {expiry_msg}!\n\n"
                 "You can now use `/customise` to set custom embed colors and XP currency names."
