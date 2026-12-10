@@ -6,6 +6,7 @@ import time
 import discord
 from discord import app_commands
 from discord.ext import commands
+from cogs.config import is_module_enabled, get_guild_config, get_guild_color
 
 db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "oracle.db")
 
@@ -37,6 +38,10 @@ class OpenTicketView(discord.ui.View):
     @discord.ui.button(label="Open Trade Ticket", style=discord.ButtonStyle.success, emoji="🤝", custom_id="oracle_open_ticket")
     async def open_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
         guild = interaction.guild
+        if not is_module_enabled(guild.id, "tickets"):
+            await interaction.response.send_message("❌ Trade Tickets are currently disabled on this server.", ephemeral=True)
+            return
+
         cur = self.conn.cursor()
         cur.execute("SELECT channel_id FROM tickets WHERE guild_id = ? AND opener_id = ?", (guild.id, interaction.user.id))
         existing = cur.fetchone()
@@ -56,7 +61,7 @@ class OpenTicketView(discord.ui.View):
         embed = discord.Embed(
             title="🤝 Marketplace Trade Ticket",
             description=f"Opened by {interaction.user.mention}.\nAn Admin can add the other trader using `/addtrader`.",
-            color=discord.Color.green()
+            color=get_guild_color(guild.id)
         )
         await channel.send(content=interaction.user.mention, embed=embed, view=CloseTicketView(self.conn))
         await interaction.response.send_message(f"✅ Trade ticket created: {channel.mention}", ephemeral=True)
@@ -139,9 +144,9 @@ class Community(commands.Cog):
     async def ping(self, interaction: discord.Interaction):
         await interaction.response.send_message(f"Pong! Latency: {round(self.bot.latency * 1000)}ms")
 
-    @app_commands.command(name="reactionrole", description="Bind an emoji reaction on any message/image to auto-give a role")
-    @app_commands.describe(message_id="Right-click message -> Copy Message ID", emoji="Emoji users click", role="Role to grant")
     @app_commands.checks.has_permissions(manage_roles=True)
+    @app_commands.describe(message_id="Right-click message -> Copy Message ID", emoji="Emoji users click", role="Role to grant")
+    @app_commands.command(name="reactionrole", description="Bind an emoji reaction on any message/image to auto-give a role")
     async def reactionrole(self, interaction: discord.Interaction, message_id: str, emoji: str, role: discord.Role):
         if not message_id.isdigit():
             await interaction.response.send_message("❌ Please paste a valid numeric Message ID.", ephemeral=True)
@@ -161,21 +166,29 @@ class Community(commands.Cog):
         self.conn.commit()
         await interaction.response.send_message(f"✅ Reaction role linked! Clicking {emoji.strip()} will grant {role.mention}.", ephemeral=True)
 
-    @app_commands.command(name="ticketpanel", description="Post the Marketplace Trade Ticket button in this channel")
     @app_commands.checks.has_permissions(manage_channels=True)
+    @app_commands.command(name="ticketpanel", description="Post the Marketplace Trade Ticket button in this channel")
     async def ticketpanel(self, interaction: discord.Interaction):
+        if not is_module_enabled(interaction.guild.id, "tickets"):
+            await interaction.response.send_message("❌ The **Trade & Support Tickets** module is disabled on this server. An admin can enable it with `/modules`.", ephemeral=True)
+            return
+
         embed = discord.Embed(
             title="🤝 Start a Verified Trade",
             description="All marketplace trades must take place inside a private staff-monitored ticket.\n\nClick **Open Trade Ticket** below to create your private channel.",
-            color=discord.Color.green()
+            color=get_guild_color(interaction.guild.id)
         )
         await interaction.channel.send(embed=embed, view=OpenTicketView(self.conn))
         await interaction.response.send_message("✅ Trade ticket panel posted!", ephemeral=True)
 
-    @app_commands.command(name="addtrader", description="Admin command: Add the other trader into this active trade ticket")
-    @app_commands.describe(trader="The member to bring into this trade ticket")
     @app_commands.checks.has_permissions(manage_channels=True)
+    @app_commands.describe(trader="The member to bring into this trade ticket")
+    @app_commands.command(name="addtrader", description="Admin command: Add the other trader into this active trade ticket")
     async def addtrader(self, interaction: discord.Interaction, trader: discord.Member):
+        if not is_module_enabled(interaction.guild.id, "tickets"):
+            await interaction.response.send_message("❌ The **Trade & Support Tickets** module is disabled on this server. An admin can enable it with `/modules`.", ephemeral=True)
+            return
+
         self.cursor.execute("SELECT opener_id FROM tickets WHERE channel_id = ?", (interaction.channel.id,))
         if not self.cursor.fetchone():
             await interaction.response.send_message("❌ Run this command inside an active trade ticket channel.", ephemeral=True)
@@ -185,32 +198,39 @@ class Community(commands.Cog):
         self.conn.commit()
         await interaction.response.send_message(f"✅ {trader.mention} has been added to this trade ticket by {interaction.user.mention}.")
 
-    @app_commands.command(name="rank", description="Check your current level and XP")
     @app_commands.describe(member="Optional member to check")
+    @app_commands.command(name="rank", description="Check your current level and XP")
     async def rank(self, interaction: discord.Interaction, member: discord.Member = None):
         target = member or interaction.user
+        cfg = get_guild_config(interaction.guild.id)
+        xp_label = cfg["xp_name"]
+
         self.cursor.execute("SELECT xp, level FROM levels WHERE guild_id = ? AND user_id = ?", (interaction.guild.id, target.id))
         row = self.cursor.fetchone()
         xp, level = row if row else (0, 1)
-        embed = discord.Embed(title=f"📊 {target.display_name}'s Rank", color=discord.Color.blurple())
+
+        embed = discord.Embed(title=f"📊 {target.display_name}'s Rank", color=get_guild_color(interaction.guild.id))
         embed.set_thumbnail(url=target.display_avatar.url)
         embed.add_field(name="Level", value=f"**{level}**", inline=True)
-        embed.add_field(name="XP", value=f"**{xp} / {xp_for_next_level(level)}**", inline=True)
+        embed.add_field(name=xp_label, value=f"**{xp} / {xp_for_next_level(level)} {xp_label}**", inline=True)
         await interaction.response.send_message(embed=embed)
 
     @app_commands.command(name="leaderboard", description="Show the top 10 highest-level members in this server")
     async def leaderboard(self, interaction: discord.Interaction):
+        cfg = get_guild_config(interaction.guild.id)
+        xp_label = cfg["xp_name"]
+
         self.cursor.execute("SELECT user_id, level, xp FROM levels WHERE guild_id = ? ORDER BY level DESC, xp DESC LIMIT 10", (interaction.guild.id,))
         rows = self.cursor.fetchall()
         if not rows:
-            await interaction.response.send_message("No XP recorded yet—start chatting to get on the board!")
+            await interaction.response.send_message(f"No {xp_label} recorded yet—start chatting to get on the board!")
             return
-        lines = [f"**#{i}** <@{uid}> — Level **{lvl}** ({xp} XP)" for i, (uid, lvl, xp) in enumerate(rows, start=1)]
-        await interaction.response.send_message(embed=discord.Embed(title=f"🏆 {interaction.guild.name} Leaderboard", description="\n".join(lines), color=discord.Color.gold()))
+        lines = [f"**#{i}** <@{uid}> — Level **{lvl}** ({xp} {xp_label})" for i, (uid, lvl, xp) in enumerate(rows, start=1)]
+        await interaction.response.send_message(embed=discord.Embed(title=f"🏆 {interaction.guild.name} Leaderboard", description="\n".join(lines), color=get_guild_color(interaction.guild.id)))
 
-    @app_commands.command(name="feedback", description="Leave positive or negative marketplace feedback for a user")
     @app_commands.describe(user="User you traded with", rating="Positive or Negative", comment="Short description")
     @app_commands.choices(rating=[app_commands.Choice(name="Positive (+)", value="positive"), app_commands.Choice(name="Negative (-)", value="negative")])
+    @app_commands.command(name="feedback", description="Leave positive or negative marketplace feedback for a user")
     async def feedback(self, interaction: discord.Interaction, user: discord.User, rating: app_commands.Choice[str], comment: app_commands.Range[str, 3, 200]):
         if user.id == interaction.user.id or user.bot:
             await interaction.response.send_message("❌ You cannot leave feedback for yourself or a bot.", ephemeral=True)
@@ -231,8 +251,8 @@ class Community(commands.Cog):
         )
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="rep", description="Check a user's marketplace feedback score and recent reviews")
     @app_commands.describe(user="Optional user to check")
+    @app_commands.command(name="rep", description="Check a user's marketplace feedback score and recent reviews")
     async def rep(self, interaction: discord.Interaction, user: discord.User = None):
         target = user or interaction.user
         self.cursor.execute("SELECT COUNT(*) FROM feedback_logs WHERE target_id = ? AND rating = 'positive'", (target.id,))
@@ -255,5 +275,6 @@ class Community(commands.Cog):
         else:
             embed.add_field(name="Recent Reviews", value="No feedback recorded yet.", inline=False)
         await interaction.response.send_message(embed=embed)
+
 async def setup(bot: commands.Bot):
     await bot.add_cog(Community(bot))

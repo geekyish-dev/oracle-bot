@@ -5,6 +5,7 @@ import aiohttp
 import discord
 from discord import app_commands
 from discord.ext import commands
+from cogs.config import is_module_enabled, get_guild_color
 
 db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "oracle.db")
 OSRS_API_BASE = "https://" + "prices.runescape.wiki" + "/api/v1/osrs"
@@ -39,6 +40,10 @@ class OSRS(commands.Cog):
     @app_commands.command(name="price", description="Look up live OSRS Grand Exchange instant-buy/sell prices")
     @app_commands.describe(item="Exact or partial item name (e.g. Abyssal whip, Twisted bow)")
     async def price(self, interaction: discord.Interaction, item: str):
+        if not is_module_enabled(interaction.guild.id, "osrs"):
+            await interaction.response.send_message("❌ The **OSRS** module is disabled on this server. An admin can enable it with `/modules`.", ephemeral=True)
+            return
+
         await interaction.response.defer()
         headers = {"User-Agent": "WiseOldManDiscordBot - Portfolio Project"}
 
@@ -62,7 +67,7 @@ class OSRS(commands.Cog):
         embed = discord.Embed(
             title=f"💰 {match['name']} — Live GE Price",
             description=f"**Item ID:** {item_id} | **GE Buy Limit:** {match.get('limit', 'Unknown')}",
-            color=discord.Color.gold()
+            color=get_guild_color(interaction.guild.id)
         )
         embed.add_field(name="Instant Buy (High)", value=f"**{high:,} gp**" if high else "N/A", inline=True)
         embed.add_field(name="Instant Sell (Low)", value=f"**{low:,} gp**" if low else "N/A", inline=True)
@@ -80,6 +85,10 @@ class OSRS(commands.Cog):
         tier: app_commands.Range[int, 1, 9],
         location: str
     ):
+        if not is_module_enabled(interaction.guild.id, "osrs"):
+            await interaction.response.send_message("❌ The **OSRS** module is disabled on this server. An admin can enable it with `/modules`.", ephemeral=True)
+            return
+
         now = int(time.time())
         self.cursor.execute(
             "INSERT OR REPLACE INTO active_stars (world, tier, location, called_by, called_at) VALUES (?, ?, ?, ?, ?)",
@@ -93,6 +102,10 @@ class OSRS(commands.Cog):
     @app_commands.command(name="stars", description="Show active clan-called OSRS Shooting Stars with live tier decay")
     @app_commands.describe(min_tier="Only show stars at or above this tier (default 1)")
     async def stars(self, interaction: discord.Interaction, min_tier: app_commands.Range[int, 1, 9] = 1):
+        if not is_module_enabled(interaction.guild.id, "osrs"):
+            await interaction.response.send_message("❌ The **OSRS** module is disabled on this server. An admin can enable it with `/modules`.", ephemeral=True)
+            return
+
         now = int(time.time())
         self.cursor.execute("SELECT world, tier, location, called_by, called_at FROM active_stars ORDER BY tier DESC, called_at DESC")
 
@@ -118,7 +131,7 @@ class OSRS(commands.Cog):
         embed = discord.Embed(
             title=f"🌠 Active Clan Shooting Stars (Tier {min_tier}+)",
             description="\n".join(live_stars[:15]) + f"\n\n🌐 *[Open Global Star Miners Table on OSRS Portal]({OSRSPORTAL_PAGE})*",
-            color=discord.Color.gold()
+            color=get_guild_color(interaction.guild.id)
         )
         embed.set_footer(text="Tiers auto-decay ~7 mins per layer • Log new scouts anytime with /callstar")
         await interaction.response.send_message(embed=embed)
