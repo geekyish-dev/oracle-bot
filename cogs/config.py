@@ -177,8 +177,8 @@ class Config(commands.Cog):
         hex_color="Hex color code (e.g. #5865F2 or #00FF99)",
         xp_name="Custom name for chat XP/points (e.g. GP, Credits, Rep)"
     )
-    @app_commands.command(name="customize", description="[PRO] Customize the bot's embed accent color and XP currency name")
-    async def customize(
+    @app_commands.command(name="customise", description="[PRO] Customise the bot's embed accent color and XP currency name")
+    async def customise(
         self,
         interaction: discord.Interaction,
         hex_color: str | None = None,
@@ -293,7 +293,7 @@ class Config(commands.Cog):
             title="🎉 Wise Old Man Pro Activated!",
             description=(
                 f"**{interaction.guild.name}** now has **PRO** access {expiry_msg}!\n\n"
-                "You can now use `/customize` to set custom embed colors and XP currency names."
+                "You can now use `/customise` to set custom embed colors and XP currency names."
             ),
             color=discord.Color.gold()
         )
