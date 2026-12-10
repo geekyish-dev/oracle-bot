@@ -101,8 +101,9 @@ class Billing(commands.Cog):
         }
 
         try:
+            url = "https://api.resend.com/emails"
             async with aiohttp.ClientSession() as session:
-                async with session.post("https://api.resend.com/emails", headers=headers, json=data) as resp:
+                async with session.post(url, headers=headers, json=data) as resp:
                     if resp.status in (200, 201):
                         return f"✅ Sent to `{to_email}`"
                     err = await resp.text()
@@ -110,8 +111,8 @@ class Billing(commands.Cog):
         except Exception as e:
             return f"⚠️ Email error: {str(e)[:80]}"
 
-        async def start_webhook_server(self):
-            await self.bot.wait_until_ready()
+    async def start_webhook_server(self):
+        await self.bot.wait_until_ready()
         app = web.Application()
         app.router.add_get("/", lambda request: web.Response(text="Wise Old Man Bot is alive!"))
         app.router.add_post("/webhook/stripe", self.handle_stripe_webhook)
@@ -119,7 +120,7 @@ class Billing(commands.Cog):
         await self.runner.setup()
         port = int(os.getenv("PORT", os.getenv("WEBHOOK_PORT", "8080")))
         site = web.TCPSite(self.runner, "0.0.0.0", port)
-
+        await site.start()
         print(f"Stripe webhook listener active on port {port} (/webhook/stripe)")
 
     async def handle_stripe_webhook(self, request: web.Request) -> web.Response:
@@ -197,7 +198,7 @@ class Billing(commands.Cog):
         return web.Response(status=200, text="Key generated")
 
     @app_commands.command(name="buy", description="Upgrade this server to Wise Old Man Pro via Stripe Checkout")
-    async def buy(self, interaction: discord.Interaction): 
+    async def buy(self, interaction: discord.Interaction):
         payment_url = os.getenv("STRIPE_PAYMENT_LINK", "").strip()
         if not payment_url or "placeholder" in payment_url:
             await interaction.response.send_message(
