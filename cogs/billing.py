@@ -199,8 +199,11 @@ class Billing(commands.Cog):
 
     @app_commands.command(name="buy", description="Upgrade this server to Wise Old Man Pro via Stripe Checkout")
     async def buy(self, interaction: discord.Interaction):
-        payment_url = os.getenv("STRIPE_PAYMENT_LINK", "").strip()
-        if not payment_url or "placeholder" in payment_url:
+        link_30d = os.getenv("STRIPE_LINK_30D", os.getenv("STRIPE_PAYMENT_LINK", "")).strip()
+        link_1y = os.getenv("STRIPE_LINK_1Y", "").strip()
+        link_life = os.getenv("STRIPE_LINK_LIFE", "").strip()
+
+        if not link_30d or "placeholder" in link_30d:
             await interaction.response.send_message(
                 "💳 **Wise Old Man Pro** checkout is currently being configured by the bot owner. Check back shortly!",
                 ephemeral=True
@@ -214,13 +217,19 @@ class Billing(commands.Cog):
                 "• 🎨 **Custom Embed Branding** (`/customize` hex colors)\n"
                 "• 🪙 **Custom XP / Currency Name** (e.g. *GP*, *Credits*, *Rep*)\n"
                 "• 🎲 **Unlimited Clan Bingo Teams** (removes the 2-team Free cap)\n"
-                "• ⚡ **Instant DM & Email Key Delivery** — redeem in any server with `/redeem`\n\n"
-                "**Pricing (GBP):** `£4.99` (30 Days) • `£39.99` (1 Year) • `£79.99` (Lifetime)"
+                "• ⚡ **Instant DM & Email Key Delivery** — keep your Discord DMs open for instant delivery!\n\n"
+                "**Choose your plan below (VAT/Tax included):**\n"
+                "🥉 **30 Days:** `£4.99` • 🥈 **1 Year:** `£39.99` • 🥇 **Lifetime:** `£79.99`"
             ),
             color=get_guild_color(interaction.guild.id)
         )
         view = discord.ui.View()
-        view.add_item(discord.ui.Button(label="Checkout with Stripe", style=discord.ButtonStyle.link, url=payment_url, emoji="💳"))
+        view.add_item(discord.ui.Button(label="30 Days • £4.99", style=discord.ButtonStyle.link, url=link_30d, emoji="🥉"))
+        if link_1y:
+            view.add_item(discord.ui.Button(label="1 Year • £39.99", style=discord.ButtonStyle.link, url=link_1y, emoji="🥈"))
+        if link_life:
+            view.add_item(discord.ui.Button(label="Lifetime • £79.99", style=discord.ButtonStyle.link, url=link_life, emoji="🥇"))
+
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 async def setup(bot: commands.Bot):
