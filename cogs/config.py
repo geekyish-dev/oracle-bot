@@ -233,7 +233,7 @@ class Config(commands.Cog):
         await interaction.response.send_message(embed=embed, ephemeral=True)
     @app_commands.checks.has_permissions(manage_guild=True)
     @app_commands.describe(license_key="Your ORACLE-PRO-XXXX-XXXX license key")
-    @app_commands.command(name="redeem", description="Activate a Oracle PRO license key on this server")
+    @app_commands.command(name="redeem", description="Activate an Oracle PRO license key on this server")
     async def redeem(self, interaction: discord.Interaction, license_key: str):
         clean_key = license_key.strip().upper()
         master_key = os.getenv("MASTER_KEY", "").strip().upper()
