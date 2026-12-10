@@ -218,7 +218,7 @@ class Billing(commands.Cog):
                 "• 🪙 **Custom XP / Currency Name** (e.g. *GP*, *Credits*, *Rep*)\n"
                 "• 🎲 **Unlimited Clan Bingo Teams** (removes the 2-team Free cap)\n"
                 "• ⚡ **Instant DM & Email Key Delivery** — keep your Discord DMs open for instant delivery!\n\n"
-                "**Choose your plan below (VAT/Tax included):**\n"
+                "**Choose your plan below (one-time payment, no extra fees):**\n"
                 "🥉 **30 Days:** `£4.99` • 🥈 **1 Year:** `£39.99` • 🥇 **Lifetime:** `£69.99`"
             ),
             color=get_guild_color(interaction.guild.id)
